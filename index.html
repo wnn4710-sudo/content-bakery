@@ -7,96 +7,42 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         body {
-            margin: 0;
-            padding: 20px;
+            margin: 0; padding: 20px;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #1a1a2e;
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            background: #1a1a2e; color: #fff;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
         }
-        h1 {
-            font-size: 22px;
-            margin-bottom: 5px;
-        }
-        p.sub {
-            color: #9a9ab0;
-            font-size: 13px;
-            margin-bottom: 25px;
-        }
+        h1 { font-size: 22px; margin-bottom: 5px; }
+        p.sub { color: #9a9ab0; font-size: 13px; margin-bottom: 25px; }
         .card {
-            background: #232342;
-            border-radius: 16px;
-            padding: 20px;
-            width: 100%;
-            max-width: 400px;
-            box-sizing: border-box;
+            background: #232342; border-radius: 16px; padding: 20px;
+            width: 100%; max-width: 400px; box-sizing: border-box;
         }
         textarea {
-            width: 100%;
-            box-sizing: border-box;
-            background: #1a1a2e;
-            border: 1px solid #3a3a5c;
-            border-radius: 12px;
-            padding: 12px;
-            color: #fff;
-            font-size: 15px;
-            resize: none;
-            outline: none;
+            width: 100%; box-sizing: border-box; background: #1a1a2e;
+            border: 1px solid #3a3a5c; border-radius: 12px; padding: 12px;
+            color: #fff; font-size: 15px; resize: none; outline: none;
         }
-        textarea:focus {
-            border-color: #7c5cff;
-        }
-        .types {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin: 15px 0;
-        }
+        textarea:focus { border-color: #7c5cff; }
+        .types { display: flex; gap: 8px; flex-wrap: wrap; margin: 15px 0; }
         .type-btn {
-            flex: 1;
-            min-width: 90px;
-            padding: 10px 8px;
-            background: #1a1a2e;
-            border: 1px solid #3a3a5c;
-            border-radius: 10px;
-            color: #ccc;
-            font-size: 13px;
-            cursor: pointer;
-            text-align: center;
+            flex: 1; min-width: 90px; padding: 10px 8px;
+            background: #1a1a2e; border: 1px solid #3a3a5c; border-radius: 10px;
+            color: #ccc; font-size: 13px; cursor: pointer; text-align: center;
             transition: all 0.2s;
         }
-        .type-btn.active {
-            background: #7c5cff;
-            border-color: #7c5cff;
-            color: #fff;
-        }
+        .type-btn.active { background: #7c5cff; border-color: #7c5cff; color: #fff; }
         .gen-btn {
-            width: 100%;
-            padding: 14px;
+            width: 100%; padding: 14px;
             background: linear-gradient(90deg, #7c5cff, #5c8cff);
-            border: none;
-            border-radius: 12px;
-            color: #fff;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
+            border: none; border-radius: 12px; color: #fff;
+            font-size: 16px; font-weight: 600; cursor: pointer;
         }
-        .gen-btn:active {
-            transform: scale(0.98);
-        }
+        .gen-btn:active { transform: scale(0.98); }
         .result {
-            margin-top: 20px;
-            background: #1a1a2e;
-            border-radius: 12px;
-            padding: 15px;
-            font-size: 14px;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            min-height: 80px;
-            color: #ddd;
+            margin-top: 20px; background: #1a1a2e; border-radius: 12px;
+            padding: 15px; font-size: 14px; line-height: 1.5;
+            white-space: pre-wrap; min-height: 80px; color: #ddd;
         }
     </style>
 </head>
@@ -122,6 +68,9 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
         
+        // ВСТАВЬ ССЫЛКУ С RENDER СЮДА
+        const BACKEND_URL = "https://content-bakery-3.onrender.com";
+        
         let selectedType = 'script';
         
         document.querySelectorAll('.type-btn').forEach(btn => {
@@ -141,12 +90,22 @@
                 return;
             }
             
-            resultBox.textContent = 'Генерирую... ⏳';
+            resultBox.textContent = 'Генерирую... ⏳ (первый запрос может идти до 50 сек, если сервер спал)';
             
-            // Пока заглушка. Позже тут будет запрос к бэкенду
-            setTimeout(() => {
-                resultBox.textContent = `Тип: ${selectedType}\nТема: ${idea}\n\n(Тут будет реальный ответ от ИИ. Подключим бэкенд следующим шагом.)`;
-            }, 1000);
+            try {
+                const response = await fetch(`${BACKEND_URL}/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idea: idea, type: selectedType })
+                });
+                
+                if (!response.ok) throw new Error(`Ошибка сервера: ${response.status}`);
+                
+                const data = await response.json();
+                resultBox.textContent = data.result;
+            } catch (e) {
+                resultBox.textContent = 'Ошибка: ' + e.message + '. Проверь, запущен ли сервер и добавлен ли ключ DeepSeek.';
+            }
         }
     </script>
 </body>
