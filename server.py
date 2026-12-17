@@ -1,8 +1,10 @@
 import os
+import traceback
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from openai import OpenAI
+import uvicorn
 
 app = FastAPI()
 
@@ -13,8 +15,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Ключ DeepSeek (пока вставим прямо сюда, потом вынесем в настройки Render)
-DEEPSEEK_KEY = os.getenv("DEEPSEEK_KEY", "ВСТАВЬ_СЮДА_КЛЮЧ_ОТ_DEEPSEEK")
+DEEPSEEK_KEY = os.getenv("DEEPSEEK_KEY", "")
 
 client = OpenAI(
     api_key=DEEPSEEK_KEY,
@@ -33,22 +34,26 @@ PROMPTS = {
 
 @app.post("/generate")
 async def generate(req: GenRequest):
-    system_prompt = PROMPTS.get(req.type, PROMPTS["script"])
-    
-    resp = client.chat.completions.create(
-        model="deepseek-chat",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": req.idea}
-        ]
-    )
-    
-    return {"result": resp.choices[0].message.content}
+    try:
+        if not DEEPSEEK_KEY:
+            return {"result": "ОШИБКА: ключ DEEPSEEK_KEY не добавлен в Render!"}
+        
+        system_prompt = PROMPTS.get(req.type, PROMPTS["script"])
+        resp = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": req.idea}
+            ]
+        )
+        return {"result": resp.choices[0].message.content}
+    except Exception as e:
+        # Возвращаем текст ошибки прямо в Mini App — так мы сразу поймём причину
+        return {"result": "ОШИБКА СЕРВЕРА: " + str(e) + "\n\n" + traceback.format_exc()[-500:]}
 
 @app.get("/")
 def root():
-    return {"status": "OK", "message": "Content Bakery Backend is running"}
-import uvicorn
+    return {"status": "OK", "message": "Content Bakery Backend is running", "key_present": bool(DEEPSEEK_KEY)}
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
